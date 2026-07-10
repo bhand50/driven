@@ -124,94 +124,26 @@ export default async function RepairOrderPage({
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 font-semibold text-sm">
               Labor
             </div>
-            <table className="w-full text-sm">
-              <thead className="text-left text-slate-500">
-                <tr className="border-b border-slate-100">
-                  <th className="px-4 py-2 font-medium">Description</th>
-                  <th className="px-2 py-2 font-medium w-20">Hours</th>
-                  <th className="px-2 py-2 font-medium w-24">Rate</th>
-                  <th className="px-2 py-2 font-medium w-14">Tax</th>
-                  <th className="px-2 py-2 font-medium w-24 text-right">Total</th>
-                  <th className="w-20"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+            <div className="text-sm">
+              <div className="flex items-center text-slate-500 border-b border-slate-100">
+                <span className="px-4 py-2 font-medium flex-1">Description</span>
+                <span className="px-2 py-2 font-medium w-20">Hours</span>
+                <span className="px-2 py-2 font-medium w-24">Rate</span>
+                <span className="px-2 py-2 font-medium w-14 text-center">Tax</span>
+                <span className="px-2 py-2 font-medium w-24 text-right">Total</span>
+                <span className="w-[88px]"></span>
+              </div>
+              <div className="divide-y divide-slate-100">
                 {labor.map((item) => (
-                  <tr key={item.id}>
-                    <td colSpan={6} className="p-0">
-                      <div className="flex items-center gap-0 w-full">
-                        <form
-                          action={updateLineItem.bind(null, item.id)}
-                          className="flex items-center flex-1"
-                          id={`li-${item.id}`}
-                        >
-                          <span className="px-4 py-2 flex-1">
-                            <input
-                              name="description"
-                              defaultValue={item.description}
-                              required
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-20">
-                            <input
-                              name="hours"
-                              type="number"
-                              step="0.1"
-                              defaultValue={item.hours ?? 0}
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-24">
-                            <input
-                              name="rate"
-                              type="number"
-                              step="0.01"
-                              defaultValue={item.rate ?? 0}
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-14 text-center">
-                            <input
-                              name="taxable"
-                              type="checkbox"
-                              defaultChecked={item.taxable}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-24 text-right font-medium">
-                            {fmtMoney(lineTotal(item))}
-                          </span>
-                          <span className="px-1 py-2">
-                            <button className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
-                              Save
-                            </button>
-                          </span>
-                        </form>
-                        <form action={deleteLineItem.bind(null, item.id)}>
-                          <button
-                            className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 mr-2"
-                            title="Remove line"
-                          >
-                            ✕
-                          </button>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {/* Add labor row */}
-                <tr className="bg-slate-50/50">
-                  <td colSpan={6} className="p-0">
+                  <div key={item.id} className="flex items-center w-full">
                     <form
-                      action={addLineItem.bind(null, ro.id)}
-                      className="flex items-center"
+                      action={updateLineItem.bind(null, item.id)}
+                      className="flex items-center flex-1"
                     >
-                      <input type="hidden" name="type" value="LABOR" />
-                      <input type="hidden" name="taxable" value="on" />
                       <span className="px-4 py-2 flex-1">
                         <input
                           name="description"
-                          placeholder="Add labor — e.g. Replace front brake pads"
+                          defaultValue={item.description}
                           required
                           className={`${inputCls} w-full`}
                         />
@@ -221,7 +153,7 @@ export default async function RepairOrderPage({
                           name="hours"
                           type="number"
                           step="0.1"
-                          placeholder="1.0"
+                          defaultValue={item.hours ?? 0}
                           className={`${inputCls} w-full`}
                         />
                       </span>
@@ -230,20 +162,79 @@ export default async function RepairOrderPage({
                           name="rate"
                           type="number"
                           step="0.01"
-                          placeholder={String(laborRate)}
+                          defaultValue={item.rate ?? 0}
                           className={`${inputCls} w-full`}
                         />
                       </span>
-                      <span className="px-2 py-2 w-[136px] text-right">
-                        <button className="rounded bg-slate-900 text-white px-3 py-1 text-xs font-medium hover:bg-slate-700">
-                          + Add Labor
+                      <span className="px-2 py-2 w-14 text-center">
+                        <input
+                          name="taxable"
+                          type="checkbox"
+                          defaultChecked={item.taxable}
+                        />
+                      </span>
+                      <span className="px-2 py-2 w-24 text-right font-medium">
+                        {fmtMoney(lineTotal(item))}
+                      </span>
+                      <span className="px-1 py-2 w-14">
+                        <button className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
+                          Save
                         </button>
                       </span>
                     </form>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    <form action={deleteLineItem.bind(null, item.id)} className="w-8">
+                      <button
+                        className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50"
+                        title="Remove line"
+                      >
+                        ✕
+                      </button>
+                    </form>
+                  </div>
+                ))}
+                {/* Add labor row */}
+                <div className="bg-slate-50/50">
+                  <form
+                    action={addLineItem.bind(null, ro.id)}
+                    className="flex items-center"
+                  >
+                    <input type="hidden" name="type" value="LABOR" />
+                    <input type="hidden" name="taxable" value="on" />
+                    <span className="px-4 py-2 flex-1">
+                      <input
+                        name="description"
+                        placeholder="Add labor — e.g. Replace front brake pads"
+                        required
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-20">
+                      <input
+                        name="hours"
+                        type="number"
+                        step="0.1"
+                        placeholder="1.0"
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-24">
+                      <input
+                        name="rate"
+                        type="number"
+                        step="0.01"
+                        placeholder={String(laborRate)}
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-[240px] text-right">
+                      <button className="rounded bg-slate-900 text-white px-3 py-1 text-xs font-medium hover:bg-slate-700">
+                        + Add Labor
+                      </button>
+                    </span>
+                  </form>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Parts lines */}
@@ -251,103 +242,27 @@ export default async function RepairOrderPage({
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 font-semibold text-sm">
               Parts
             </div>
-            <table className="w-full text-sm">
-              <thead className="text-left text-slate-500">
-                <tr className="border-b border-slate-100">
-                  <th className="px-4 py-2 font-medium">Description</th>
-                  <th className="px-2 py-2 font-medium w-16">Qty</th>
-                  <th className="px-2 py-2 font-medium w-24">Cost</th>
-                  <th className="px-2 py-2 font-medium w-24">Price</th>
-                  <th className="px-2 py-2 font-medium w-14">Tax</th>
-                  <th className="px-2 py-2 font-medium w-24 text-right">Total</th>
-                  <th className="w-20"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+            <div className="text-sm">
+              <div className="flex items-center text-slate-500 border-b border-slate-100">
+                <span className="px-4 py-2 font-medium flex-1">Description</span>
+                <span className="px-2 py-2 font-medium w-16">Qty</span>
+                <span className="px-2 py-2 font-medium w-24">Cost</span>
+                <span className="px-2 py-2 font-medium w-24">Price</span>
+                <span className="px-2 py-2 font-medium w-14 text-center">Tax</span>
+                <span className="px-2 py-2 font-medium w-24 text-right">Total</span>
+                <span className="w-[88px]"></span>
+              </div>
+              <div className="divide-y divide-slate-100">
                 {parts.map((item) => (
-                  <tr key={item.id}>
-                    <td colSpan={7} className="p-0">
-                      <div className="flex items-center w-full">
-                        <form
-                          action={updateLineItem.bind(null, item.id)}
-                          className="flex items-center flex-1"
-                        >
-                          <span className="px-4 py-2 flex-1">
-                            <input
-                              name="description"
-                              defaultValue={item.description}
-                              required
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-16">
-                            <input
-                              name="quantity"
-                              type="number"
-                              step="0.01"
-                              defaultValue={item.quantity ?? 1}
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-24">
-                            <input
-                              name="cost"
-                              type="number"
-                              step="0.01"
-                              defaultValue={item.cost ?? ""}
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-24">
-                            <input
-                              name="price"
-                              type="number"
-                              step="0.01"
-                              defaultValue={item.price ?? 0}
-                              className={`${inputCls} w-full`}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-14 text-center">
-                            <input
-                              name="taxable"
-                              type="checkbox"
-                              defaultChecked={item.taxable}
-                            />
-                          </span>
-                          <span className="px-2 py-2 w-24 text-right font-medium">
-                            {fmtMoney(lineTotal(item))}
-                          </span>
-                          <span className="px-1 py-2">
-                            <button className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
-                              Save
-                            </button>
-                          </span>
-                        </form>
-                        <form action={deleteLineItem.bind(null, item.id)}>
-                          <button
-                            className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 mr-2"
-                            title="Remove line"
-                          >
-                            ✕
-                          </button>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {/* Add part row */}
-                <tr className="bg-slate-50/50">
-                  <td colSpan={7} className="p-0">
+                  <div key={item.id} className="flex items-center w-full">
                     <form
-                      action={addLineItem.bind(null, ro.id)}
-                      className="flex items-center"
+                      action={updateLineItem.bind(null, item.id)}
+                      className="flex items-center flex-1"
                     >
-                      <input type="hidden" name="type" value="PART" />
-                      <input type="hidden" name="taxable" value="on" />
                       <span className="px-4 py-2 flex-1">
                         <input
                           name="description"
-                          placeholder="Add part — e.g. Brake pads (front set)"
+                          defaultValue={item.description}
                           required
                           className={`${inputCls} w-full`}
                         />
@@ -357,7 +272,7 @@ export default async function RepairOrderPage({
                           name="quantity"
                           type="number"
                           step="0.01"
-                          placeholder="1"
+                          defaultValue={item.quantity ?? 1}
                           className={`${inputCls} w-full`}
                         />
                       </span>
@@ -366,7 +281,7 @@ export default async function RepairOrderPage({
                           name="cost"
                           type="number"
                           step="0.01"
-                          placeholder="Cost"
+                          defaultValue={item.cost ?? ""}
                           className={`${inputCls} w-full`}
                         />
                       </span>
@@ -375,20 +290,88 @@ export default async function RepairOrderPage({
                           name="price"
                           type="number"
                           step="0.01"
-                          placeholder="Price"
+                          defaultValue={item.price ?? 0}
                           className={`${inputCls} w-full`}
                         />
                       </span>
-                      <span className="px-2 py-2 w-[136px] text-right">
-                        <button className="rounded bg-slate-900 text-white px-3 py-1 text-xs font-medium hover:bg-slate-700">
-                          + Add Part
+                      <span className="px-2 py-2 w-14 text-center">
+                        <input
+                          name="taxable"
+                          type="checkbox"
+                          defaultChecked={item.taxable}
+                        />
+                      </span>
+                      <span className="px-2 py-2 w-24 text-right font-medium">
+                        {fmtMoney(lineTotal(item))}
+                      </span>
+                      <span className="px-1 py-2 w-14">
+                        <button className="rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100">
+                          Save
                         </button>
                       </span>
                     </form>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    <form action={deleteLineItem.bind(null, item.id)} className="w-8">
+                      <button
+                        className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50"
+                        title="Remove line"
+                      >
+                        ✕
+                      </button>
+                    </form>
+                  </div>
+                ))}
+                {/* Add part row */}
+                <div className="bg-slate-50/50">
+                  <form
+                    action={addLineItem.bind(null, ro.id)}
+                    className="flex items-center"
+                  >
+                    <input type="hidden" name="type" value="PART" />
+                    <input type="hidden" name="taxable" value="on" />
+                    <span className="px-4 py-2 flex-1">
+                      <input
+                        name="description"
+                        placeholder="Add part — e.g. Brake pads (front set)"
+                        required
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-16">
+                      <input
+                        name="quantity"
+                        type="number"
+                        step="0.01"
+                        placeholder="1"
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-24">
+                      <input
+                        name="cost"
+                        type="number"
+                        step="0.01"
+                        placeholder="Cost"
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-24">
+                      <input
+                        name="price"
+                        type="number"
+                        step="0.01"
+                        placeholder="Price"
+                        className={`${inputCls} w-full`}
+                      />
+                    </span>
+                    <span className="px-2 py-2 w-[240px] text-right">
+                      <button className="rounded bg-slate-900 text-white px-3 py-1 text-xs font-medium hover:bg-slate-700">
+                        + Add Part
+                      </button>
+                    </span>
+                  </form>
+                </div>
+              </div>
+            </div>
           </section>
         </div>
 
