@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Driven Shop Manager
 
-## Getting Started
+Shop management system for Driven Auto Repair — customers, vehicles, repair
+orders, estimates, and invoices.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS · Prisma 7 · SQLite
+
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx prisma migrate dev   # creates ./dev.db and applies migrations
+npm run dev              # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploying on Railway
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Create a new Railway project → **Deploy from GitHub repo** → pick this repo.
+2. Add a **Volume** to the service and mount it at `/data`
+   (Service → Settings → Volumes).
+3. Add an environment variable:
+   ```
+   DATABASE_URL=file:/data/driven.db
+   ```
+4. Deploy. Railway runs `npm run build` (generates the Prisma client) and
+   `npm start` (applies migrations via `prisma migrate deploy`, then starts
+   Next.js on Railway's `$PORT`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The SQLite database lives on the volume, so data survives redeploys. When the
+shop needs multi-instance scaling or managed backups, swap the datasource to
+Railway Postgres (change the Prisma `provider`, regenerate migrations, and use
+`@prisma/adapter-pg`).
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `prisma/schema.prisma` — Customer, Vehicle, RepairOrder, LineItem, ShopSettings
+- `src/lib/actions.ts` — all mutations (server actions)
+- `src/lib/totals.ts` — money math & status definitions
+- `src/app/` — dashboard, customers, repair orders, print view, settings

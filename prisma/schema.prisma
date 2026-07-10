@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  phone     String?
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicles     Vehicle[]
+  repairOrders RepairOrder[]
+}
+
+model Vehicle {
+  id         String   @id @default(cuid())
+  year       Int?
+  make       String
+  model      String
+  vin        String?
+  plate      String?
+  color      String?
+  mileage    Int?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  repairOrders RepairOrder[]
+}
+
+model RepairOrder {
+  id        String   @id @default(cuid())
+  number    Int      @unique // human-friendly RO number, auto-incremented in app code
+  status    String   @default("ESTIMATE") // ESTIMATE | APPROVED | IN_PROGRESS | COMPLETE | INVOICED | PAID
+  concern   String? // customer's stated concern ("check engine light on")
+  notes     String? // internal notes
+  taxRate   Float    @default(0) // percent, e.g. 8.25
+  suppliesFee Float  @default(0) // flat shop supplies fee in dollars
+  mileageIn  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  vehicleId  String
+  vehicle    Vehicle  @relation(fields: [vehicleId], references: [id])
+
+  lineItems LineItem[]
+}
+
+model LineItem {
+  id          String  @id @default(cuid())
+  type        String // LABOR | PART
+  description String
+  // LABOR: hours * rate; PART: qty * price
+  hours       Float?
+  rate        Float?
+  quantity    Float?
+  cost        Float? // what the part cost the shop (for future profit reporting)
+  price       Float?
+  taxable     Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  repairOrderId String
+  repairOrder   RepairOrder @relation(fields: [repairOrderId], references: [id], onDelete: Cascade)
+}
+
+model ShopSettings {
+  id          Int    @id @default(1)
+  shopName    String @default("Driven Auto Repair")
+  address     String @default("")
+  phone       String @default("")
+  email       String @default("")
+  laborRate   Float  @default(120)
+  taxRate     Float  @default(0)
+  suppliesFee Float  @default(0)
+  nextRoNumber Int   @default(1001)
+}
