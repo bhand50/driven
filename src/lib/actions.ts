@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { RO_STATUSES } from "@/lib/totals";
 
 // ---------- helpers ----------
 
@@ -18,11 +19,11 @@ function numOrNull(form: FormData, key: string): number | null {
 }
 
 async function getSettings() {
-  let settings = await prisma.shopSettings.findUnique({ where: { id: 1 } });
-  if (!settings) {
-    settings = await prisma.shopSettings.create({ data: { id: 1 } });
-  }
-  return settings;
+  return prisma.shopSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1 },
+    update: {},
+  });
 }
 
 // ---------- customers ----------
@@ -120,7 +121,10 @@ export async function createRepairOrder(formData: FormData) {
   if (!customerId && vehicleKey.includes("|")) {
     [customerId, vehicleId] = vehicleKey.split("|");
   }
-  const settings = await getSettings();
+  const vehicle = await prisma.vehicle.findFirstOrThrow({
+    where: { id: vehicleId, customerId },
+  });
+  await getSettings();
 
   const ro = await prisma.$transaction(async (tx) => {
     const s = await tx.shopSettings.update({
@@ -133,9 +137,9 @@ export async function createRepairOrder(formData: FormData) {
         customerId,
         vehicleId,
         concern: str(formData, "concern") || null,
-        mileageIn: numOrNull(formData, "mileageIn"),
-        taxRate: settings.taxRate,
-        suppliesFee: settings.suppliesFee,
+        mileageIn: numOrNull(formData, "mileageIn") ?? vehicle.mileage,
+        taxRate: s.taxRate,
+        suppliesFee: s.suppliesFee,
       },
     });
   });
@@ -146,7 +150,32 @@ export async function createRepairOrder(formData: FormData) {
 }
 
 export async function updateRepairOrderStatus(id: string, status: string) {
+  if (!RO_STATUSES.some((validStatus) => validStatus === status)) {
+    throw new Error("Invalid repair order status.");
+  }
   await prisma.repairOrder.update({ where: { id }, data: { status } });
+  revalidatePath(`/repair-orders/${id}`);
+  revalidatePath("/repair-orders");
+  revalidatePath("/");
+}
+
+export async function updateDispatch(id: string, formData: FormData) {
+  const technician = str(formData, "technician");
+  const promisedDate = str(formData, "promisedDate");
+  if (technician.length > 80) throw new Error("Technician name is too long.");
+  if (promisedDate) {
+    const date = new Date(promisedDate + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(promisedDate) ||
+        Number.isNaN(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== promisedDate) {
+      throw new Error("Invalid promised date.");
+    }
+  }
+
+  await prisma.repairOrder.update({
+    where: { id },
+    data: { technician: technician || null, promisedDate: promisedDate || null },
+  });
   revalidatePath(`/repair-orders/${id}`);
   revalidatePath("/repair-orders");
   revalidatePath("/");

@@ -4,7 +4,15 @@ import { RO_STATUSES, STATUS_LABELS, computeTotals, fmtMoney } from "@/lib/total
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ technician?: string | string[]; queue?: string | string[] }>;
+}) {
+  const filters = await searchParams;
+  const technicianFilter = typeof filters.technician === "string" ? filters.technician : "";
+  const queue = filters.queue === "unassigned" || filters.queue === "due" ? filters.queue : "";
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York" }).format(new Date());
   const ros = await prisma.repairOrder.findMany({
     include: { customer: true, vehicle: true, lineItems: true },
     orderBy: { updatedAt: "desc" },
@@ -33,7 +41,15 @@ export default async function Dashboard() {
     { label: "Collected today", value: fmtMoney(paidToday) },
   ];
 
-  // Board shows the active pipeline; PAID drops off after the day it's paid.
+  const activeOrders = ros.filter((ro) => ro.status !== "PAID");
+  const technicians = [...new Set(activeOrders.flatMap((ro) => ro.technician ? [ro.technician] : []))]
+    .sort((a, b) => a.localeCompare(b));
+  const dueOrders = activeOrders.filter((ro) => ro.promisedDate && ro.promisedDate <= today);
+  const boardOrders = activeOrders.filter((ro) =>
+    (!technicianFilter || ro.technician === technicianFilter) &&
+    (queue !== "unassigned" || !ro.technician) &&
+    (queue !== "due" || (ro.promisedDate && ro.promisedDate <= today))
+  );
   const boardStatuses = RO_STATUSES.filter((s) => s !== "PAID");
 
   return (
@@ -61,10 +77,38 @@ export default async function Dashboard() {
         ))}
       </div>
 
-      {/* Status board */}
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Dispatch board</h2>
+          <p className="text-sm text-slate-600">{dueOrders.length} due today or overdue</p>
+        </div>
+        <form className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="grid gap-1 text-sm">
+            Technician
+            <select name="technician" defaultValue={technicianFilter} className="rounded border border-slate-300 p-2">
+              <option value="">All technicians</option>
+              {technicians.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            Queue
+            <select name="queue" defaultValue={queue} className="rounded border border-slate-300 p-2">
+              <option value="">All open orders</option>
+              <option value="unassigned">Unassigned</option>
+              <option value="due">Due today or overdue</option>
+            </select>
+          </label>
+          <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Apply filters</button>
+          {(technicianFilter || queue) && <Link href="/" className="px-2 py-2 text-sm underline">Clear</Link>}
+        </form>
+      </section>
+      {boardOrders.length === 0 && (
+        <p className="text-sm text-slate-600">No open repair orders match this view.</p>
+      )}
+
       <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
         {boardStatuses.map((status) => {
-          const items = ros.filter((ro) => ro.status === status);
+          const items = boardOrders.filter((ro) => ro.status === status);
           return (
             <div
               key={status}
@@ -100,6 +144,14 @@ export default async function Dashboard() {
                       </div>
                       <div className="text-xs text-slate-500">
                         {ro.customer.firstName} {ro.customer.lastName}
+                      </div>
+                      <div className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
+                        <div>{ro.technician ?? "Unassigned"}</div>
+                        {ro.promisedDate && (
+                          <div className={ro.promisedDate < today ? "font-semibold text-red-700" : ""}>
+                            {ro.promisedDate < today ? "Overdue" : "Due"} {ro.promisedDate}
+                          </div>
+                        )}
                       </div>
                       {ro.concern && (
                         <div className="text-xs text-slate-400 mt-1 truncate">

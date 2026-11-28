@@ -49,6 +49,8 @@ model RepairOrder {
   taxRate   Float    @default(0) // percent, e.g. 8.25
   suppliesFee Float  @default(0) // flat shop supplies fee in dollars
   mileageIn  Int?
+  technician String?
+  promisedDate String? // Shop-local calendar date (YYYY-MM-DD)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
