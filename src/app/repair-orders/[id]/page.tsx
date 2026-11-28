@@ -6,6 +6,7 @@ import {
   deleteLineItem,
   deleteRepairOrder,
   updateLineItem,
+  updateDispatch,
   updateRepairOrderDetails,
   updateRepairOrderStatus,
 } from "@/lib/actions";
@@ -401,6 +402,25 @@ export default async function RepairOrderPage({
                 <dd>{fmtMoney(totals.total)}</dd>
               </div>
             </dl>
+          </section>
+
+          <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <h3 className="mb-3 font-semibold">Dispatch</h3>
+            <form action={updateDispatch.bind(null, ro.id)} className="grid gap-3">
+              <label className="grid gap-1 text-sm">
+                Technician
+                <input name="technician" defaultValue={ro.technician ?? ""} maxLength={80}
+                  placeholder="Unassigned" className={inputCls} />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Promised date
+                <input name="promisedDate" type="date" defaultValue={ro.promisedDate ?? ""}
+                  className={inputCls} />
+              </label>
+              <button className="rounded bg-slate-900 py-2 text-sm font-medium text-white hover:bg-slate-700">
+                Save dispatch
+              </button>
+            </form>
           </section>
 
           <section className="bg-white rounded-lg border border-slate-200 p-4">

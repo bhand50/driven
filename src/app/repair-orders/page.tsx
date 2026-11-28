@@ -2,13 +2,22 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { createRepairOrder } from "@/lib/actions";
 import { StatusBadge } from "@/components/StatusBadge";
-import { computeTotals, fmtMoney } from "@/lib/totals";
+import { computeTotals, fmtMoney, RO_STATUSES, STATUS_LABELS } from "@/lib/totals";
 
 export const dynamic = "force-dynamic";
 
-export default async function RepairOrdersPage() {
+export default async function RepairOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[]; status?: string | string[] }>;
+}) {
+  const filters = await searchParams;
+  const query = typeof filters.q === "string" ? filters.q.trim().slice(0, 120) : "";
+  const status = RO_STATUSES.find((value) => value === filters.status);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const [ros, customers] = await Promise.all([
     prisma.repairOrder.findMany({
+      where: { status },
       orderBy: { number: "desc" },
       include: { customer: true, vehicle: true, lineItems: true },
     }),
@@ -17,6 +26,15 @@ export default async function RepairOrdersPage() {
       include: { vehicles: true },
     }),
   ]);
+
+  const matchingOrders = ros.filter((ro) => {
+    const searchText = [
+      "#" + ro.number, ro.customer.firstName, ro.customer.lastName, ro.vehicle.year,
+      ro.vehicle.make, ro.vehicle.model, ro.vehicle.plate, ro.vehicle.vin,
+      ro.concern, ro.technician,
+    ].join(" ").toLowerCase();
+    return terms.every((term) => searchText.includes(term));
+  });
 
   const customersWithVehicles = customers.filter((c) => c.vehicles.length > 0);
 
@@ -77,8 +95,25 @@ export default async function RepairOrdersPage() {
         )}
       </section>
 
-      {/* RO table */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+        <label className="grid flex-1 gap-1 text-sm">
+          Search repair orders
+          <input name="q" type="search" defaultValue={query} maxLength={120}
+            placeholder="RO #, customer, vehicle, plate, or technician"
+            className="rounded border border-slate-300 p-2" />
+        </label>
+        <label className="grid gap-1 text-sm">
+          Status
+          <select name="status" defaultValue={status ?? ""} className="rounded border border-slate-300 p-2">
+            <option value="">All statuses</option>
+            {RO_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}
+          </select>
+        </label>
+        <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Search</button>
+        {(query || status) && <Link href="/repair-orders" className="px-2 py-2 text-sm underline">Clear</Link>}
+      </form>
+
+      <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-left text-slate-600">
             <tr>
@@ -91,7 +126,7 @@ export default async function RepairOrdersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {ros.map((ro) => {
+            {matchingOrders.map((ro) => {
               const totals = computeTotals(ro.lineItems, ro.taxRate, ro.suppliesFee);
               return (
                 <tr key={ro.id} className="hover:bg-slate-50">
@@ -121,10 +156,10 @@ export default async function RepairOrdersPage() {
                 </tr>
               );
             })}
-            {ros.length === 0 && (
+            {matchingOrders.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
-                  No repair orders yet.
+                  {query || status ? "No matching repair orders." : "No repair orders yet."}
                 </td>
               </tr>
             )}
